@@ -1,0 +1,5 @@
+-std=c11
+--target=riscv32-unkown-elf
+-ffreestanding
+-Wall
+-Wextra

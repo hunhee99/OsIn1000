@@ -5,6 +5,8 @@
 #define PROC_UNUSED 0	// 사용되지 않는 프로세스 구조체
 #define PROC_RUNNABLE 1	// 실행 가능한 프로세스
 
+void yeild(void);
+
 extern char __bss[], __bss_end[], __stack_top[];
 extern char __free_ram[], __free_ram_end[];
 
@@ -224,8 +226,7 @@ void proc_a_entry(void){
 	printf("starting process A\n");
 	while (1){
 		putchar('A');
-		switch_context(&proc_a->sp, &proc_b->sp);
-		delay();
+		yeild();
 	}
 }
 
@@ -233,8 +234,7 @@ void proc_b_entry(void){
 	printf("starting process B\n");
 	while (1) {
 		putchar('B');
-		switch_context(&proc_b->sp, &proc_a->sp);
-		delay();
+		yeild();
 	}
 }
 
@@ -271,16 +271,15 @@ void kernel_main(void){
 
 	WRITE_CSR("stvec", (uint32_t) kernel_entry);
 	
-	paddr_t paddr0 = alloc_pages(2);
-	paddr_t paddr1 = alloc_pages(1);
-	printf("alloc_pages test: paddr0=%x\n", paddr0);
-	printf("alloc_pages test: paddr1=%x\n", paddr1);
+	idle_proc = create_process((uint32_t) NULL);
+	idle_proc->pid = 0;	// idle
+	current_proc = idle_proc;
 
 	proc_a = create_process((uint32_t) proc_a_entry);
 	proc_b = create_process((uint32_t) proc_b_entry);
-	proc_a_entry();
-
-	PANIC("unreachable here!\n");
+	
+	yeild();
+	PANIC("switch to idle process");
 }
 
 void handle_trap(struct trap_frame *f) {

@@ -1,6 +1,6 @@
 #include "common.h"
 
-void putchar(char);
+
 
 void printf(const char *fmt, ...){
     va_list vargs;

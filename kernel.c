@@ -5,7 +5,7 @@
 #define PROC_UNUSED 0	// 사용되지 않는 프로세스 구조체
 #define PROC_RUNNABLE 1	// 실행 가능한 프로세스
 
-void yeild(void);
+void yield(void);
 
 extern char __bss[], __bss_end[], __stack_top[];
 extern char __free_ram[], __free_ram_end[];
@@ -229,7 +229,7 @@ void proc_a_entry(void){
 	printf("starting process A\n");
 	while (1){
 		putchar('A');
-		yeild();
+		yield();
 	}
 }
 
@@ -237,7 +237,7 @@ void proc_b_entry(void){
 	printf("starting process B\n");
 	while (1) {
 		putchar('B');
-		yeild();
+		yield();
 	}
 }
 
@@ -245,7 +245,7 @@ void proc_b_entry(void){
 struct process *current_proc;	// 현재 실행중인 프로세스
 struct process *idle_proc;		// Idle 프로세스
 
-void yeild(void){
+void yield(void){
 	// 실행 가능한 프로세스를 탐색
 	struct process *next = idle_proc;
 	for (int i = 0; i < PROCS_MAX; i++){
@@ -287,7 +287,7 @@ void kernel_main(void){
 	proc_a = create_process((uint32_t) proc_a_entry);
 	proc_b = create_process((uint32_t) proc_b_entry);
 	
-	yeild();
+	yield();
 	PANIC("switch to idle process");
 }
 

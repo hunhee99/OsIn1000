@@ -29,5 +29,5 @@ SECTIONS {
     . = ALIGN(4096);
     __free_ram = .;
     . += 64 * 1024 * 1024; /* 64MB */
-    _free_ram_end = .;
+    __free_ram_end = .;
 }

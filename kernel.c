@@ -15,6 +15,46 @@ struct process {
 	uint8_t stack[8192];	// 커널 스택
 };
 
+struct process procs[PROCS_MAX];	// 모든 프로세스 제어 구조체 배열
+
+struct process *create_process(uint32_t pc){
+	struct process *proc = NULL;
+	int i;
+	for (i = 0; i < PROCS_MAX; i++){
+		if (procs[i].state == PROC_UNUSED){
+			proc = &procs[i];
+			break;
+		}
+	}
+
+	if (!proc){
+		PANIC("no free process slots");
+	}
+
+	// 커널 스택에 callee-saved 레지스터 공간 미리 준비
+	// 첫 컨텍스트 스위치 시, switch_context에서 이 값들을 복원함
+	uint32_t *sp = (uint32_t *) &proc->stack[sizeof(proc->stack)];
+	*(--sp) = 0;	// s11
+	*(--sp) = 0;	// s10
+	*(--sp) = 0;	// s9
+	*(--sp) = 0;	// s8
+	*(--sp) = 0;	// s7
+	*(--sp) = 0;	// s6
+	*(--sp) = 0;	// s5
+	*(--sp) = 0;	// s4
+	*(--sp) = 0;	// s3
+	*(--sp) = 0;	// s2
+	*(--sp) = 0;	// s1
+	*(--sp) = 0;	// s0
+	*(--sp) = (uint32_t) pc;	// ra (처음 실행 시 점프할 주소)
+
+	// 구조체 필드 초기화
+	proc->pid = i + 1;
+	proc->state = PROC_RUNNABLE;
+	proc->sp = (uint32_t) sp;
+	
+	return proc;
+}
 
 struct sbiret sbi_call(long arg0, long arg1, long arg2, long arg3, long arg4, long arg5, long fid, long eid){
 	register long a0 __asm__("a0") = arg0;

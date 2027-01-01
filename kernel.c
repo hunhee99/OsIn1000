@@ -1,9 +1,6 @@
 #include "kernel.h"
 #include "common.h"
 
-typedef unsigned char uint8_t;
-typedef unsigned int uint32_t;
-typedef uint32_t size_t;
 
 extern char __bss[], __bss_end[], __stack_top[];
 
@@ -26,31 +23,6 @@ struct sbiret sbi_call(long arg0, long arg1, long arg2, long arg3, long arg4, lo
 
 void putchar(char ch){
 	sbi_call(ch, 0, 0, 0, 0, 0, 0, 1 /* Console PutChar */);
-}
-
-void kernel_main(void){
-	memset(__bss, 0, (size_t) __bss_end  - (size_t) __bss);
-
-	printf("\n\nHello %s\n", "World!");
-    printf("1 + 2 = %d, %x\n", 1 + 2, 0x1234abcd);
-
-	PANIC("booted!");
-	printf("unreachable here!\n");
-
-	for (;;) {
-		__asm__ __volatile__("wfi");
-	}
-}
-
-__attribute__((section(".text.boot")))  // .text.boot 섹션에 아래 함수 배치
-__attribute__((naked))  // 함수 프롤로그, 에필로그 생략
-void boot(void){
-  __asm__ __volatile__(
-      "mv sp, %[stack_top]\n" // Set the stack pointer
-      "j kernel_main\n"       // Jump to the kernel main function
-      :
-      : [stack_top] "r" (__stack_top) // Pass the stack top address as %[stack_top]
-  );
 }
 
 __attribute__((naked))
@@ -129,4 +101,34 @@ void kernel_entry(void){
 		"lw sp, 4 * 30(sp)\n"
 		"sret\n"
 	);
+}
+
+
+void kernel_main(void){
+	memset(__bss, 0, (size_t) __bss_end  - (size_t) __bss);
+
+	printf("\n\nHello %s\n", "World!");
+    printf("1 + 2 = %d, %x\n", 1 + 2, 0x1234abcd);
+
+	WRITE_CSR(stvec, (uint32_t) kernel_entry);
+	__asm__ __volatile__("unimp");
+}
+
+void handle_trap(struct trap_frame *f) {
+	uint32_t scause = READ_CSR(scause);
+	uint32_t stval = READ_CSR(stval);
+	uint32_t user_pc = READ_CSR(sepc);
+
+	PANIC("unexpected trap scause=%x, stval=%x, sepc=%x\n", scause, stval, user_pc);
+}
+
+__attribute__((section(".text.boot")))  // .text.boot 섹션에 아래 함수 배치
+__attribute__((naked))  // 함수 프롤로그, 에필로그 생략
+void boot(void){
+  __asm__ __volatile__(
+      "mv sp, %[stack_top]\n" // Set the stack pointer
+      "j kernel_main\n"       // Jump to the kernel main function
+      :
+      : [stack_top] "r" (__stack_top) // Pass the stack top address as %[stack_top]
+  );
 }

@@ -130,6 +130,47 @@ void kernel_entry(void){
 	);
 }
 
+__attribute__((naked)) void switch_context(uint32_t *prev_sp, uint32_t *next_sp){
+	__asm__ __volatile__(
+		// 현재 프로세스의 스택에 callee-saved 레지스터를 저장
+		"addi sp, sp, -4 * 13\n"		// 13개 (4바이트씩) 레지스터 공간 확보
+		"sw ra,  4 * 0(sp)\n"			// callee-saved 레지스터만 저장
+		"sw s0,  4 * 1(sp)\n"
+		"sw s1,  4 * 2(sp)\n"
+		"sw s2,  4 * 3(sp)\n"
+		"sw s3,  4 * 4(sp)\n"
+		"sw s4,  4 * 5(sp)\n"
+		"sw s5,  4 * 6(sp)\n"
+		"sw s6,  4 * 7(sp)\n"
+		"sw s7,  4 * 8(sp)\n"
+		"sw s8,  4 * 9(sp)\n"
+		"sw s9,  4 * 10(sp)\n"
+		"sw s10, 4 * 11(sp)\n"
+		"sw s11, 4 * 12(sp)\n"
+
+		// 스택 포인터 교체
+		"sw sp, (a0)\n"	// *prev_sp = sp
+		"lw sp, (a1)\n"	// sp를 다음 프로세스의 값으로 변경
+
+		// 다음 프로세스 스택에서 callee-saved 레지스터 복원
+		"lw ra,  4 * 0(sp)\n"
+		"lw s0,  4 * 1(sp)\n"
+		"lw s1,  4 * 2(sp)\n"
+		"lw s2,  4 * 3(sp)\n"
+		"lw s3,  4 * 4(sp)\n"
+		"lw s4,  4 * 5(sp)\n"
+		"lw s5,  4 * 6(sp)\n"
+		"lw s6,  4 * 7(sp)\n"
+		"lw s7,  4 * 8(sp)\n"
+		"lw s8,  4 * 9(sp)\n"
+		"lw s9,  4 * 10(sp)\n"
+		"lw s10, 4 * 11(sp)\n"
+		"lw s11, 4 * 12(sp)\n"
+		"addi sp, sp, 4 * 13\n"
+		"ret\n"
+	);
+}
+
 
 void kernel_main(void){
 	memset(__bss, 0, (size_t) __bss_end  - (size_t) __bss);

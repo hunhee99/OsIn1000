@@ -98,7 +98,7 @@ __attribute__((naked))
 __attribute__((aligned(4)))
 void kernel_entry(void){
 	__asm__ __volatile__(
-		"csrw sscratch, sp\n"
+		"csrrw sp, sscratch, sp\n"	// sp <-> sscratch swap 
 		"addi sp, sp, -4 * 31\n"
 		"sw ra, 4 * 0(sp)\n"
 		"sw gp, 4 * 1(sp)\n"
@@ -133,6 +133,9 @@ void kernel_entry(void){
 
 		"csrr a0, sscratch\n"
 		"sw a0, 4 * 30(sp)\n"
+
+		"addi a0, sp, 4 * 31\n"
+		"csrw sscratch, a0\n"
 
 		"mv a0, sp\n"
 		"call handle_trap\n"
@@ -257,10 +260,16 @@ void yeild(void){
 	if (next == current_proc)
 		return;
 
-		// 컨텍스트 스위칭
-		struct process *prev = current_proc;
-		current_proc = next;
-		switch_context(&prev->sp, &next->sp);
+	__asm__ __volatile__(
+		"csrw sscratch, %[sscratch]\n"
+		:
+		: [sscratch] "r" ((uint32_t) &next->stack[sizeof(next->stack)])
+	);
+
+	// 컨텍스트 스위칭
+	struct process *prev = current_proc;
+	current_proc = next;
+	switch_context(&prev->sp, &next->sp);
 }
 
 void kernel_main(void){

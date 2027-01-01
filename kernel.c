@@ -110,14 +110,14 @@ void kernel_main(void){
 	printf("\n\nHello %s\n", "World!");
     printf("1 + 2 = %d, %x\n", 1 + 2, 0x1234abcd);
 
-	WRITE_CSR(stvec, (uint32_t) kernel_entry);
+	WRITE_CSR("stvec", (uint32_t) kernel_entry);
 	__asm__ __volatile__("unimp");
 }
 
 void handle_trap(struct trap_frame *f) {
-	uint32_t scause = READ_CSR(scause);
-	uint32_t stval = READ_CSR(stval);
-	uint32_t user_pc = READ_CSR(sepc);
+	uint32_t scause = READ_CSR("scause");
+	uint32_t stval = READ_CSR("stval");
+	uint32_t user_pc = READ_CSR("sepc");
 
 	PANIC("unexpected trap scause=%x, stval=%x, sepc=%x\n", scause, stval, user_pc);
 }

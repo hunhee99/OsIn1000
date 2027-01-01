@@ -86,3 +86,15 @@ void *memset(void *buf, char c, size_t n){
 
     return buf;
 }
+
+
+char *strcpy(char *dst, const char *src){
+    char *d = dst;
+    
+    while (*src){
+        *(d++) = *(src++);
+    }
+    *(d++) = '\0';
+    
+    return dst;
+}

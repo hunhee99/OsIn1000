@@ -95,6 +95,20 @@ char *strcpy(char *dst, const char *src){
         *(d++) = *(src++);
     }
     *(d++) = '\0';
-    
+
     return dst;
+}
+
+int strcmp(const char *s1, const char *s2){
+    
+    while (*s1 && *s2){
+        if (*s1 != *s2){
+            break;
+        }
+        s1++;
+        s2++;
+    }
+    
+    // char가 무조건 양수라는 표준이 없어서 unsigned로 바꾸고 비교해야함
+    return *(unsigned char *)s1 - *(unsigned char *)s2;
 }

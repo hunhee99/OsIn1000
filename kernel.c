@@ -211,6 +211,32 @@ __attribute__((naked)) void switch_context(uint32_t *prev_sp, uint32_t *next_sp)
 	);
 }
 
+void delay(void){
+	for (int i = 0; i < 30000000; i++){
+		__asm__ __volatile__("nop");	// do nothing
+	}
+}
+
+struct process *proc_a;
+struct process *proc_b;
+
+void proc_a_entry(void){
+	printf("starting process A\n");
+	while (1){
+		putchar('A');
+		switch_context(&proc_a->sp, &proc_b->sp);
+		delay();
+	}
+}
+
+void proc_b_entry(void){
+	printf("starting process B\n");
+	while (1) {
+		putchar('B');
+		switch_context(&proc_b->sp, &proc_a->sp);
+		delay();
+	}
+}
 
 void kernel_main(void){
 	memset(__bss, 0, (size_t) __bss_end  - (size_t) __bss);
@@ -225,7 +251,11 @@ void kernel_main(void){
 	printf("alloc_pages test: paddr0=%x\n", paddr0);
 	printf("alloc_pages test: paddr1=%x\n", paddr1);
 
-	PANIC("booted!\n");
+	proc_a = create_process((uint32_t) proc_a_entry);
+	proc_b = create_process((uint32_t) proc_b_entry);
+	proc_a_entry();
+
+	PANIC("unreachable here!\n");
 }
 
 void handle_trap(struct trap_frame *f) {

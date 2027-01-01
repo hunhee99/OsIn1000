@@ -1,8 +1,20 @@
 #include "kernel.h"
 #include "common.h"
 
+#define PROCS_MAX 8		// 최대 프로세스 개수
+#define PROC_UNUSED 0	// 사용되지 않는 프로세스 구조체
+#define PROC_RUNNABLE 1	// 실행 가능한 프로세스
+
 extern char __bss[], __bss_end[], __stack_top[];
 extern char __free_ram[], __free_ram_end[];
+
+struct process {
+	int pid;				// 프로세스 ID
+	int state;				// 프로세스 상태: PROC_UNUSED 또는 PROC_RUNNABLE
+	vaddr_t sp;				// 스택 포인터
+	uint8_t stack[8192];	// 커널 스택
+};
+
 
 struct sbiret sbi_call(long arg0, long arg1, long arg2, long arg3, long arg4, long arg5, long fid, long eid){
 	register long a0 __asm__("a0") = arg0;

@@ -238,6 +238,31 @@ void proc_b_entry(void){
 	}
 }
 
+
+struct process *current_proc;	// 현재 실행중인 프로세스
+struct process *idle_proc;		// Idle 프로세스
+
+void yeild(void){
+	// 실행 가능한 프로세스를 탐색
+	struct process *next = idle_proc;
+	for (int i = 0; i < PROCS_MAX; i++){
+		struct process *proc = &procs[(current_proc->pid + i) % PROCS_MAX];
+		if (proc->state == PROC_RUNNABLE && proc->pid > 0) {
+			next = proc;
+			break;
+		}
+	}
+
+	// 현재 프로세스 말고는 실행 가능한 프로세스가 없으면, 그냥 리턴
+	if (next == current_proc)
+		return;
+
+		// 컨텍스트 스위칭
+		struct process *prev = current_proc;
+		current_proc = next;
+		switch_context(&prev->sp, &next->sp);
+}
+
 void kernel_main(void){
 	memset(__bss, 0, (size_t) __bss_end  - (size_t) __bss);
 
